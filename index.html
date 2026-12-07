@@ -5,253 +5,524 @@
     <title>Wordoku generator</title>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <style>
-      body {
+      :root {
+        color-scheme: light;
+        --ink: #24092f;
+        --pink: #ff54ad;
+        --lime: #d3ff44;
+        --aqua: #6cfbea;
+        --paper: #fff7db;
+        --edge: 3px solid var(--ink);
         font-family: system-ui, sans-serif;
-        max-width: 520px;
-        margin: 2rem auto;
-        padding: 0 1rem;
+        color: var(--ink);
       }
-      label {
-        display: block;
-        margin: 0.6rem 0 0.2rem;
-        font-size: 0.9rem;
-      }
-      input[type="text"],
-      input[type="number"] {
-        width: 100%;
-        padding: 0.4rem;
-        box-sizing: border-box;
-      }
-      .source-row {
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-      }
-      .source-row button#random-source {
+
+      *, *::before, *::after { box-sizing: border-box; }
+
+      body {
         margin: 0;
+        min-width: 0;
+        background-color: #9c64ff;
+        background-image: radial-gradient(#50259c 1px, transparent 1px),
+          repeating-conic-gradient(from 13deg at 50% 0%, #ba8dff 0 12deg, transparent 12deg 24deg);
+        background-size: 13px 13px, auto;
       }
-      .source-picker {
+
+      .cabinet {
+        width: min(100% - 2rem, 72rem);
+        margin: clamp(1.25rem, 4vw, 3.5rem) auto 2rem;
+      }
+
+      .marquee {
         position: relative;
-        flex: 1;
+        display: grid;
+        place-items: center;
+        border: var(--edge);
+        border-radius: 2rem 2rem 0.6rem 0.6rem;
+        padding: clamp(1.1rem, 4vw, 2.5rem) 0.6rem;
+        text-align: center;
+        background: repeating-linear-gradient(-40deg, #ff79c2 0 14px, var(--pink) 14px 28px);
+        box-shadow: inset 0 0 0 5px #ffe2f2, 6px 6px 0 var(--ink);
+      }
+
+      h1 {
+        margin: 0;
+        font-family: Impact, "Arial Black", system-ui, sans-serif;
+        font-size: clamp(2.6rem, 11vw, 7.5rem);
+        font-weight: 1000;
+        line-height: 0.91;
+        letter-spacing: -0.07em;
+        text-transform: uppercase;
+        color: var(--lime);
+        -webkit-text-stroke: 1.5px var(--ink);
+        text-shadow: 3px 4px 0 var(--ink), 6px 7px 0 #7730cc;
+        transform: skew(-7deg);
+      }
+
+      h1 span {
+        display: block;
+        margin-top: 0.75rem;
+        font-family: system-ui, sans-serif;
+        font-size: clamp(0.9rem, 2.6vw, 1.6rem);
+        letter-spacing: 0.23em;
+        line-height: 1;
+        color: var(--ink);
+        -webkit-text-stroke: 0;
+        text-shadow: 2px 2px 0 #fff;
+      }
+
+      .spark {
+        position: absolute;
+        top: 50%;
+        color: #fff3a1;
+        font-size: clamp(1.4rem, 7vw, 5rem);
+        line-height: 1;
+        -webkit-text-stroke: 1px var(--ink);
+        text-shadow: 3px 3px var(--ink);
+      }
+
+      .spark-left { left: 6%; transform: translateY(-50%) rotate(-18deg); }
+      .spark-right { right: 6%; transform: translateY(-50%) rotate(18deg); }
+
+      .controls,
+      .results {
+        min-width: 0;
+        border: var(--edge);
+        border-radius: 1rem;
+        box-shadow: 6px 6px 0 var(--ink);
+      }
+
+      .console {
+        display: grid;
+        grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+        align-items: start;
+        gap: clamp(1rem, 3vw, 2rem);
+        margin-top: clamp(1rem, 3vw, 2rem);
+      }
+
+      .controls {
+        display: grid;
+        gap: 1rem;
+        padding: clamp(0.8rem, 3vw, 1.65rem);
+        background: var(--paper);
+      }
+
+      .field {
+        display: grid;
+        align-content: start;
+        gap: 0.35rem;
         min-width: 0;
       }
+
+      .field > label, legend {
+        font-size: 0.83rem;
+        font-weight: 900;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+      }
+
+      button, input, select { font: inherit; color: inherit; }
+
+      input[type="text"], input[type="number"], select {
+        width: 100%;
+        min-width: 0;
+        min-height: 2.8rem;
+        padding: 0.55rem 0.65rem;
+        background: #fff;
+        border: var(--edge);
+        border-radius: 0.4rem;
+        box-shadow: inset 0 -3px 0 #e4d3ff;
+      }
+
+      .source-row { display: flex; gap: 0.55rem; }
+      .source-picker { position: relative; flex: 1; min-width: 0; }
+
       #source-words {
         position: absolute;
-        z-index: 1;
-        width: 100%;
+        z-index: 2;
+        inset: calc(100% + 0.25rem) 0 auto;
         max-height: 12rem;
         overflow-y: auto;
-        box-sizing: border-box;
-        border: 1px solid GrayText;
-        background: Canvas;
+        border: var(--edge);
+        border-radius: 0.4rem;
+        background: #fff;
+        box-shadow: 3px 3px var(--ink);
       }
+
       #source-words button {
         display: block;
         width: 100%;
-        margin: 0;
         border: 0;
+        border-radius: 0;
+        box-shadow: none;
         background: transparent;
-        color: CanvasText;
         text-align: left;
-        cursor: pointer;
+        overflow-wrap: anywhere;
       }
+
       #source-words button:hover,
       #source-words button:focus-visible {
-        background: Highlight;
-        color: HighlightText;
+        background: var(--lime);
+        outline-offset: -3px;
+        transform: none;
       }
+
       button {
-        margin: 0.8rem 0.4rem 0.8rem 0;
-        padding: 0.5rem 1rem;
-      }
-      table {
-        border-collapse: collapse;
-        margin-top: 1rem;
-      }
-      td {
-        width: 2.2rem;
-        height: 2.2rem;
-        text-align: center;
-        border: 1px solid #999;
-        font-weight: 600;
-      }
-      td:nth-child(3n) {
-        border-right: 3px solid #000;
-      }
-      tr:nth-child(3n) td {
-        border-bottom: 3px solid #000;
-      }
-      td:first-child {
-        border-left: 3px solid #000;
-      }
-      tr:first-child td {
-        border-top: 3px solid #000;
-      }
-      td.hit {
-        background: #ffe9a8;
-      }
-      #err {
-        color: #b00020;
-      }
-      .help-box {
-        margin-top: 0.5rem;
-        padding: 0.65rem 0.8rem;
-        border: 1px solid #999;
-        border-radius: 0.35rem;
-        font-size: 0.9rem;
-      }
-      .help-box summary {
+        min-height: 2.75rem;
+        padding: 0.45rem 0.75rem;
+        border: var(--edge);
+        border-radius: 0.6rem;
+        background: var(--aqua);
+        box-shadow: 3px 3px 0 var(--ink);
+        font-weight: 850;
         cursor: pointer;
       }
-      .clue-guide li + li {
-        margin-top: 0.5rem;
+
+      button:hover:enabled { transform: translateY(-2px); }
+      button:active:enabled { transform: translate(2px, 2px); box-shadow: 1px 1px var(--ink); }
+      button:disabled, select:disabled { background: #e6deea; color: #584563; cursor: default; }
+      :focus-visible { outline: 3px solid #6c16cc; outline-offset: 3px; }
+
+      .help-box {
+        padding: 0.5rem 0.65rem;
+        border: 2px dashed var(--ink);
+        border-radius: 0.45rem;
+        background: #fff0ab;
+        font-size: 0.88rem;
+        overflow-wrap: anywhere;
       }
-      .help-box p:last-child {
-        margin-bottom: 0;
-      }
+
+      .help-box summary { cursor: pointer; font-weight: 700; }
+      .help-box p:last-child { margin-bottom: 0; }
+      .clue-guide li + li { margin-top: 0.5rem; }
+
       #word-directions {
-        margin: 0.8rem 0 0;
-        border: 1px solid #999;
-        border-radius: 0.35rem;
+        min-width: 0;
+        margin: 0;
+        padding: 0.45rem 0.6rem 0.65rem;
+        border: var(--edge);
+        border-radius: 0.65rem;
+        background: #e9d8ff;
       }
+
+      legend {
+        max-width: 100%;
+        padding: 0.15rem 0.4rem;
+        border: 2px solid var(--ink);
+        border-radius: 0.3rem;
+        background: var(--pink);
+      }
+
       .direction-options {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
-        gap: 0.35rem 0.75rem;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.25rem), 1fr));
+        gap: 0.35rem;
       }
+
       .direction-options label {
+        display: flex;
+        align-items: center;
+        gap: 0.35rem;
+        min-height: 2.3rem;
+        padding: 0.25rem 0.35rem;
+        border: 2px solid var(--ink);
+        border-radius: 0.3rem;
+        background: #fff;
+        font-size: 0.82rem;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      .direction-options label:has(input:checked) { background: var(--lime); }
+      input[type="checkbox"] { margin: 0; accent-color: #6420b0; }
+
+      .actions {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+        gap: 0.6rem;
+      }
+
+      #go {
+        min-height: 3.25rem;
+        background: var(--pink);
+        font-size: 1.1rem;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+      }
+
+      #err:empty, #info:empty { display: none; }
+      #err {
+        padding: 0.55rem;
+        border: 2px solid #8e153d;
+        background: #ffd5e4;
+        color: #73072e;
+        font-weight: 700;
+        overflow-wrap: anywhere;
+      }
+
+      .results {
+        padding: clamp(0.75rem, 2vw, 1.1rem);
+        background-color: var(--aqua);
+        background-image: repeating-conic-gradient(#42dbcb 0% 25%, transparent 0% 50%);
+        background-size: 1.25rem 1.25rem;
+      }
+
+      .results h2 {
+        width: fit-content;
+        margin: 0 auto 0.85rem;
+        padding: 0.2rem 0.75rem;
+        border: var(--edge);
+        border-radius: 0.35rem;
+        background: var(--lime);
+        box-shadow: 3px 3px var(--ink);
+        font-size: clamp(1rem, 3vw, 1.5rem);
+        font-weight: 900;
+        text-transform: uppercase;
+        transform: rotate(-3deg);
+      }
+
+      .screen {
+        border: var(--edge);
+        border-radius: 0.65rem;
+        background: #321143;
+        padding: clamp(0.4rem, 1.2vw, 0.65rem);
+      }
+
+      .empty-board {
         margin: 0;
+        min-height: 7rem;
+        aspect-ratio: 1;
+        display: grid;
+        place-content: center;
+        gap: 0.45rem;
+        padding: 0.45rem;
+        border: 1px solid #8657af;
+        border-radius: 0.25rem;
+        background-image: linear-gradient(#71449a55 1px, transparent 1px),
+          linear-gradient(90deg, #71449a55 1px, transparent 1px);
+        background-size: calc(100% / 9) calc(100% / 9);
+        color: #fff;
+        text-align: center;
+        font-weight: 700;
+      }
+
+      .empty-board span { color: var(--lime); font-size: clamp(2rem, 6vw, 4rem); line-height: 1; }
+      #out:not(:empty) + .empty-board { display: none; }
+
+      table { width: 100%; aspect-ratio: 1; table-layout: fixed; border-collapse: collapse; }
+
+      td {
+        height: calc(100% / 9);
+        padding: 0;
+        border: 1px solid #8657af;
+        background: #fffaf0;
+        text-align: center;
+        font-size: clamp(0.8rem, 2.5vw, 1.4rem);
+        font-weight: 850;
+      }
+
+      td:nth-child(3n) { border-right: var(--edge); }
+      tr:nth-child(3n) td { border-bottom: var(--edge); }
+      td:first-child { border-left: var(--edge); }
+      tr:first-child td { border-top: var(--edge); }
+      tr:nth-child(-n+3) td:nth-child(n+4):nth-child(-n+6),
+      tr:nth-child(n+4):nth-child(-n+6) td:not(:nth-child(n+4):nth-child(-n+6)),
+      tr:nth-child(n+7) td:nth-child(n+4):nth-child(-n+6) { background: #eadbff; }
+      #out td.hit { background: var(--lime); }
+
+      #info {
+        margin: 0.75rem 0 0;
+        padding: 0.65rem;
+        border: var(--edge);
+        border-radius: 0.4rem;
+        background: var(--paper);
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+
+      footer {
+        margin-top: 1.5rem;
+        padding: 0.5rem 0.75rem;
+        border: 2px solid var(--ink);
+        border-radius: 0.4rem;
+        background: var(--paper);
+        overflow-wrap: anywhere;
+      }
+
+      a { color: #5413a4; }
+
+      @media (max-width: 46rem) {
+        .console { grid-template-columns: minmax(0, 1fr); }
+        .results { width: min(100%, 29rem); justify-self: center; }
+      }
+
+      @media (max-width: 27rem) {
+        .spark-left { left: 4%; }
+        .spark-right { right: 4%; }
       }
     </style>
   </head>
   <body>
-    <h1>Wordoku generator</h1>
-    <label for="language">Puzzle language</label>
-    <select id="language">
-      <option value="en">English</option>
-      <option value="ru" lang="ru">Русский</option>
-      <option value="cs" lang="cs">Čeština</option>
-    </select>
-    <label for="source">Source word (9 different letters)</label>
-    <div class="source-row">
-      <div class="source-picker" id="source-picker">
-        <input
-          id="source"
-          type="text"
-          value="CREATIONS"
-          autocomplete="off"
-          aria-controls="source-words"
-        />
-        <div
-          id="source-words"
-          role="group"
-          aria-label="Source word suggestions"
-          hidden
-        ></div>
+    <main class="cabinet">
+      <header class="marquee">
+        <span class="spark spark-left" aria-hidden="true">✷</span>
+        <h1>Wordoku <span>Generator</span></h1>
+        <span class="spark spark-right" aria-hidden="true">✷</span>
+      </header>
+      <div class="console">
+        <section class="controls" aria-label="Puzzle settings">
+          <div class="field">
+            <label for="language">Puzzle language</label>
+            <select id="language">
+              <option value="en">English</option>
+              <option value="ru" lang="ru">Русский</option>
+              <option value="cs" lang="cs">Čeština</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="source">Source word (9 different letters)</label>
+            <div class="source-row">
+              <div class="source-picker" id="source-picker">
+                <input
+                  id="source"
+                  type="text"
+                  value="CREATIONS"
+                  autocomplete="off"
+                  aria-controls="source-words"
+                />
+                <div
+                  id="source-words"
+                  role="group"
+                  aria-label="Source word suggestions"
+                  hidden
+                ></div>
+              </div>
+              <button
+                id="random-source"
+                type="button"
+                aria-label="Choose a random source word"
+              >
+                Random
+              </button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="words">Words to hide (separated by comma or space)</label>
+            <input id="words" type="text" value="EROTIC, RACIST, TOES" />
+          </div>
+          <div class="field">
+            <label for="hidden-suggestion">Add a suggested word</label>
+            <select id="hidden-suggestion" disabled>
+              <option value="">Choose a source word first</option>
+            </select>
+            <details class="help-box">
+              <summary>About suggested words</summary>
+              <p>
+                Suggestions come from a dictionary, so you may see some unfamiliar words.
+                Each suggestion uses a letter at most once. You can also type your own
+                words in the “Words to hide” field, including ones with repeated letters.
+              </p>
+            </details>
+          </div>
+          <div class="field">
+            <label for="clues">Clues in puzzle</label>
+            <input id="clues" type="number" min="17" max="81" value="30" />
+            <details class="help-box clue-guide">
+              <summary>Clue count and difficulty</summary>
+              <ul>
+                <li>
+                  <strong>Easy</strong> puzzles often have <strong>36–45 clues</strong>.
+                  Some publishers start around 30. Plenty of direct placements and basic
+                  scanning make them quick to solve.
+                  <a
+                    href="https://www.quora.com/On-average-how-many-numbers-are-given-in-a-Sudoku-puzzle"
+                    >[1]</a
+                  >
+                  <a href="https://sudoku.by/sudoku-faq/minimum-clues">[2]</a>
+                </li>
+                <li>
+                  <strong>Medium</strong> puzzles often have
+                  <strong>28–35 clues</strong>
+                  and require more scanning across rows, columns, and 3×3 boxes, plus
+                  early candidate elimination.
+                  <a
+                    href="https://www.quora.com/On-average-how-many-numbers-are-given-in-a-Sudoku-puzzle"
+                    >[1]</a
+                  >
+                  <a href="https://sudoku.by/sudoku-faq/minimum-clues">[2]</a>
+                </li>
+                <li>
+                  <strong>Hard / Expert / Master</strong> puzzles often have
+                  <strong>22–28 clues</strong>. Challenging grids in puzzle datasets
+                  often cluster around <strong>23–26 clues</strong>.
+                  <a
+                    href="https://www.kaggle.com/datasets/radcliffe/3-million-sudoku-puzzles-with-ratings"
+                    >[1]</a
+                  >
+                  <a href="https://www.youtube.com/watch?v=MlyTq-xVkQE&amp;t=25">[2]</a>
+                  <a
+                    href="https://www.quora.com/On-average-how-many-numbers-are-given-in-a-Sudoku-puzzle"
+                    >[3]</a
+                  >
+                  <a href="https://sudoku.by/sudoku-faq/minimum-clues">[4]</a>
+                </li>
+                <li>
+                  <strong>Extreme / Mathematical Minimums</strong> reach
+                  <strong>17 clues</strong>, the fewest a standard 9×9 Sudoku can have
+                  and still admit a unique solution.
+                </li>
+              </ul>
+              <p>
+                <strong>Clue count is only part of difficulty.</strong> A 30-clue grid
+                can feel tough if it requires advanced techniques, while a low-clue grid
+                can solve smoothly when every step has a clear logical deduction.
+                <a href="https://www.sudosketch.com/sudoku-difficulty-grading.html"
+                  >Sudoku Difficulty Grading Explained on SudoSketch</a
+                >
+              </p>
+            </details>
+          </div>
+          <fieldset id="word-directions">
+            <legend>Allowed word directions</legend>
+            <div class="direction-options">
+              <label><input type="checkbox" value="→" checked /> → Right</label>
+              <label><input type="checkbox" value="←" /> ← Left</label>
+              <label><input type="checkbox" value="↓" checked /> ↓ Down</label>
+              <label><input type="checkbox" value="↑" /> ↑ Up</label>
+              <label><input type="checkbox" value="↘" checked /> ↘ Down-right</label>
+              <label><input type="checkbox" value="↗" checked /> ↗ Up-right</label>
+              <label><input type="checkbox" value="↙" /> ↙ Down-left</label>
+              <label><input type="checkbox" value="↖" /> ↖ Up-left</label>
+            </div>
+          </fieldset>
+          <div class="actions">
+            <button id="go" type="button">Generate</button>
+            <button id="toggle" type="button" disabled>Show solution</button>
+          </div>
+          <div id="err" role="alert"></div>
+        </section>
+        <section class="results" aria-labelledby="board-title">
+          <h2 id="board-title">Puzzle board</h2>
+          <div class="screen">
+            <div id="out"></div>
+            <p class="empty-board">
+              <span aria-hidden="true">✦</span>
+              Generate a puzzle to fill the board.
+            </p>
+          </div>
+          <pre id="info"></pre>
+        </section>
       </div>
-      <button
-        id="random-source"
-        type="button"
-        aria-label="Choose a random source word"
-      >
-        Random
-      </button>
-    </div>
-    <label for="words">Words to hide (separated by comma or space)</label>
-    <input id="words" type="text" value="EROTIC, RACIST, TOES" />
-    <label for="hidden-suggestion">Add a suggested word</label>
-    <select id="hidden-suggestion" disabled>
-      <option value="">Choose a source word first</option>
-    </select>
-    <details class="help-box">
-      <summary>About suggested words</summary>
-      <p>
-        Suggestions come from a dictionary, so you may see some unfamiliar words.
-        Each suggestion uses a letter at most once. You can also type your own
-        words in the “Words to hide” field, including ones with repeated letters.
-      </p>
-    </details>
-    <label for="clues">Clues in puzzle</label>
-    <input id="clues" type="number" min="17" max="81" value="30" />
-    <details class="help-box clue-guide">
-      <summary>Clue count and difficulty</summary>
-      <ul>
-        <li>
-          <strong>Easy</strong> puzzles often have <strong>36–45 clues</strong>.
-          Some publishers start around 30. Plenty of direct placements and basic
-          scanning make them quick to solve.
-          <a
-            href="https://www.quora.com/On-average-how-many-numbers-are-given-in-a-Sudoku-puzzle"
-            >[1]</a
-          >
-          <a href="https://sudoku.by/sudoku-faq/minimum-clues">[2]</a>
-        </li>
-        <li>
-          <strong>Medium</strong> puzzles often have
-          <strong>28–35 clues</strong>
-          and require more scanning across rows, columns, and 3×3 boxes, plus
-          early candidate elimination.
-          <a
-            href="https://www.quora.com/On-average-how-many-numbers-are-given-in-a-Sudoku-puzzle"
-            >[1]</a
-          >
-          <a href="https://sudoku.by/sudoku-faq/minimum-clues">[2]</a>
-        </li>
-        <li>
-          <strong>Hard / Expert / Master</strong> puzzles often have
-          <strong>22–28 clues</strong>. Challenging grids in puzzle datasets
-          often cluster around <strong>23–26 clues</strong>.
-          <a
-            href="https://www.kaggle.com/datasets/radcliffe/3-million-sudoku-puzzles-with-ratings"
-            >[1]</a
-          >
-          <a href="https://www.youtube.com/watch?v=MlyTq-xVkQE&amp;t=25">[2]</a>
-          <a
-            href="https://www.quora.com/On-average-how-many-numbers-are-given-in-a-Sudoku-puzzle"
-            >[3]</a
-          >
-          <a href="https://sudoku.by/sudoku-faq/minimum-clues">[4]</a>
-        </li>
-        <li>
-          <strong>Extreme / Mathematical Minimums</strong> reach
-          <strong>17 clues</strong>, the fewest a standard 9×9 Sudoku can have
-          and still admit a unique solution.
-        </li>
-      </ul>
-      <p>
-        <strong>Clue count is only part of difficulty.</strong> A 30-clue grid
-        can feel tough if it requires advanced techniques, while a low-clue grid
-        can solve smoothly when every step has a clear logical deduction.
-        <a href="https://www.sudosketch.com/sudoku-difficulty-grading.html"
-          >Sudoku Difficulty Grading Explained on SudoSketch</a
+      <footer>
+        <small
+          >Russian word data:
+          <a href="russian-words-license.txt">license and source</a>.
+          Czech word data: adapted from
+          <a href="https://github.com/hermitdave/FrequencyWords/blob/master/content/2018/cs/cs_50k.txt">FrequencyWords by Hermit Dave</a>
+          (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>).</small
         >
-      </p>
-    </details>
-    <fieldset id="word-directions">
-      <legend>Allowed word directions</legend>
-      <div class="direction-options">
-        <label><input type="checkbox" value="→" checked /> → Right</label>
-        <label><input type="checkbox" value="←" /> ← Left</label>
-        <label><input type="checkbox" value="↓" checked /> ↓ Down</label>
-        <label><input type="checkbox" value="↑" /> ↑ Up</label>
-        <label><input type="checkbox" value="↘" checked /> ↘ Down-right</label>
-        <label><input type="checkbox" value="↗" checked /> ↗ Up-right</label>
-        <label><input type="checkbox" value="↙" /> ↙ Down-left</label>
-        <label><input type="checkbox" value="↖" /> ↖ Up-left</label>
-      </div>
-    </fieldset>
-    <button id="go">Generate</button
-    ><button id="toggle" disabled>Show solution</button>
-    <div id="err"></div>
-    <div id="out"></div>
-    <pre id="info"></pre>
-    <small
-      >Russian word data:
-      <a href="russian-words-license.txt">license and source</a>.
-      Czech word data: adapted from
-      <a href="https://github.com/hermitdave/FrequencyWords/blob/master/content/2018/cs/cs_50k.txt">FrequencyWords by Hermit Dave</a>
-      (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>).</small
-    >
+      </footer>
+    </main>
     <script type="module" src="./main.js"></script>
   </body>
 </html>
