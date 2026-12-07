@@ -22,6 +22,44 @@
         padding: 0.4rem;
         box-sizing: border-box;
       }
+      .source-row {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+      .source-row button#random-source {
+        margin: 0;
+      }
+      .source-picker {
+        position: relative;
+        flex: 1;
+        min-width: 0;
+      }
+      #source-words {
+        position: absolute;
+        z-index: 1;
+        width: 100%;
+        max-height: 12rem;
+        overflow-y: auto;
+        box-sizing: border-box;
+        border: 1px solid GrayText;
+        background: Canvas;
+      }
+      #source-words button {
+        display: block;
+        width: 100%;
+        margin: 0;
+        border: 0;
+        background: transparent;
+        color: CanvasText;
+        text-align: left;
+        cursor: pointer;
+      }
+      #source-words button:hover,
+      #source-words button:focus-visible {
+        background: Highlight;
+        color: HighlightText;
+      }
       button {
         margin: 0.8rem 0.4rem 0.8rem 0;
         padding: 0.5rem 1rem;
@@ -55,25 +93,165 @@
       #err {
         color: #b00020;
       }
+      .help-box {
+        margin-top: 0.5rem;
+        padding: 0.65rem 0.8rem;
+        border: 1px solid #999;
+        border-radius: 0.35rem;
+        font-size: 0.9rem;
+      }
+      .help-box summary {
+        cursor: pointer;
+      }
+      .clue-guide li + li {
+        margin-top: 0.5rem;
+      }
+      .help-box p:last-child {
+        margin-bottom: 0;
+      }
+      #word-directions {
+        margin: 0.8rem 0 0;
+        border: 1px solid #999;
+        border-radius: 0.35rem;
+      }
+      .direction-options {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+        gap: 0.35rem 0.75rem;
+      }
+      .direction-options label {
+        margin: 0;
+      }
     </style>
   </head>
   <body>
     <h1>Wordoku generator</h1>
-    <label>Source word (9 different letters)</label>
-    <input id="source" type="text" value="MISPLACED" />
-    <label>Words to hide (separated by comma or space)</label>
-    <input id="words" type="text" value="MEDICAL, SAMPLE" />
-    <label>Clues in puzzle</label>
+    <label for="language">Puzzle language</label>
+    <select id="language">
+      <option value="en">English</option>
+      <option value="ru" lang="ru">Русский</option>
+      <option value="cs" lang="cs">Čeština</option>
+    </select>
+    <label for="source">Source word (9 different letters)</label>
+    <div class="source-row">
+      <div class="source-picker" id="source-picker">
+        <input
+          id="source"
+          type="text"
+          value="CREATIONS"
+          autocomplete="off"
+          aria-controls="source-words"
+        />
+        <div
+          id="source-words"
+          role="group"
+          aria-label="Source word suggestions"
+          hidden
+        ></div>
+      </div>
+      <button
+        id="random-source"
+        type="button"
+        aria-label="Choose a random source word"
+      >
+        Random
+      </button>
+    </div>
+    <label for="words">Words to hide (separated by comma or space)</label>
+    <input id="words" type="text" value="EROTIC, RACIST, TOES" />
+    <label for="hidden-suggestion">Add a suggested word</label>
+    <select id="hidden-suggestion" disabled>
+      <option value="">Choose a source word first</option>
+    </select>
+    <details class="help-box">
+      <summary>About suggested words</summary>
+      <p>
+        Suggestions come from a dictionary, so you may see some unfamiliar words.
+        Each suggestion uses a letter at most once. You can also type your own
+        words in the “Words to hide” field, including ones with repeated letters.
+      </p>
+    </details>
+    <label for="clues">Clues in puzzle</label>
     <input id="clues" type="number" min="17" max="81" value="30" />
-    <label
-      ><input id="keep" type="checkbox" /> Always show the hidden words' cells
-      as clues</label
-    >
+    <details class="help-box clue-guide">
+      <summary>Clue count and difficulty</summary>
+      <ul>
+        <li>
+          <strong>Easy</strong> puzzles often have <strong>36–45 clues</strong>.
+          Some publishers start around 30. Plenty of direct placements and basic
+          scanning make them quick to solve.
+          <a
+            href="https://www.quora.com/On-average-how-many-numbers-are-given-in-a-Sudoku-puzzle"
+            >[1]</a
+          >
+          <a href="https://sudoku.by/sudoku-faq/minimum-clues">[2]</a>
+        </li>
+        <li>
+          <strong>Medium</strong> puzzles often have
+          <strong>28–35 clues</strong>
+          and require more scanning across rows, columns, and 3×3 boxes, plus
+          early candidate elimination.
+          <a
+            href="https://www.quora.com/On-average-how-many-numbers-are-given-in-a-Sudoku-puzzle"
+            >[1]</a
+          >
+          <a href="https://sudoku.by/sudoku-faq/minimum-clues">[2]</a>
+        </li>
+        <li>
+          <strong>Hard / Expert / Master</strong> puzzles often have
+          <strong>22–28 clues</strong>. Challenging grids in puzzle datasets
+          often cluster around <strong>23–26 clues</strong>.
+          <a
+            href="https://www.kaggle.com/datasets/radcliffe/3-million-sudoku-puzzles-with-ratings"
+            >[1]</a
+          >
+          <a href="https://www.youtube.com/watch?v=MlyTq-xVkQE&amp;t=25">[2]</a>
+          <a
+            href="https://www.quora.com/On-average-how-many-numbers-are-given-in-a-Sudoku-puzzle"
+            >[3]</a
+          >
+          <a href="https://sudoku.by/sudoku-faq/minimum-clues">[4]</a>
+        </li>
+        <li>
+          <strong>Extreme / Mathematical Minimums</strong> reach
+          <strong>17 clues</strong>, the fewest a standard 9×9 Sudoku can have
+          and still admit a unique solution.
+        </li>
+      </ul>
+      <p>
+        <strong>Clue count is only part of difficulty.</strong> A 30-clue grid
+        can feel tough if it requires advanced techniques, while a low-clue grid
+        can solve smoothly when every step has a clear logical deduction.
+        <a href="https://www.sudosketch.com/sudoku-difficulty-grading.html"
+          >Sudoku Difficulty Grading Explained on SudoSketch</a
+        >
+      </p>
+    </details>
+    <fieldset id="word-directions">
+      <legend>Allowed word directions</legend>
+      <div class="direction-options">
+        <label><input type="checkbox" value="→" checked /> → Right</label>
+        <label><input type="checkbox" value="←" /> ← Left</label>
+        <label><input type="checkbox" value="↓" checked /> ↓ Down</label>
+        <label><input type="checkbox" value="↑" /> ↑ Up</label>
+        <label><input type="checkbox" value="↘" checked /> ↘ Down-right</label>
+        <label><input type="checkbox" value="↗" checked /> ↗ Up-right</label>
+        <label><input type="checkbox" value="↙" /> ↙ Down-left</label>
+        <label><input type="checkbox" value="↖" /> ↖ Up-left</label>
+      </div>
+    </fieldset>
     <button id="go">Generate</button
     ><button id="toggle" disabled>Show solution</button>
     <div id="err"></div>
     <div id="out"></div>
     <pre id="info"></pre>
+    <small
+      >Russian word data:
+      <a href="russian-words-license.txt">license and source</a>.
+      Czech word data: adapted from
+      <a href="https://github.com/hermitdave/FrequencyWords/blob/master/content/2018/cs/cs_50k.txt">FrequencyWords by Hermit Dave</a>
+      (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>).</small
+    >
     <script type="module" src="./main.js"></script>
   </body>
 </html>

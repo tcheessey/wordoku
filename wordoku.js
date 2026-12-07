@@ -4,12 +4,12 @@ export const directions = {
   "↓": [1, 0],
   "↑": [-1, 0],
   "↘": [1, 1],
-  "↖": [-1, -1],
-  "↙": [1, -1],
   "↗": [-1, 1],
+  "↙": [1, -1],
+  "↖": [-1, -1],
 };
 
-const directionEntries = Object.entries(directions);
+const defaultDirections = ["→", "↓", "↘", "↗"];
 const cellRows = Uint8Array.from({ length: 81 }, (_, i) => Math.floor(i / 9));
 const cellCols = Uint8Array.from({ length: 81 }, (_, i) => i % 9);
 const cellBoxes = Uint8Array.from(
@@ -38,16 +38,17 @@ function canPlace(grid, index, value) {
   for (let i = 0; i < 9; i++)
     if (grid[r * 9 + i] === value || grid[i * 9 + c] === value) return false;
 
-  const boxStart = (r - r % 3) * 9 + c - c % 3;
+  const boxStart = (r - (r % 3)) * 9 + c - (c % 3);
   for (let dr = 0; dr < 3; dr++)
     for (let dc = 0; dc < 3; dc++)
       if (grid[boxStart + dr * 9 + dc] === value) return false;
   return true;
 }
 
-function tryPlace(grid, values, word, wordCells) {
+function tryPlace(grid, values, word, wordCells, allowedDirections) {
   for (let attempt = 0; attempt < 300; attempt++) {
-    const [dir, [dr, dc]] = directionEntries[randomInt(8)];
+    const dir = allowedDirections[randomInt(allowedDirections.length)];
+    const [dr, dc] = directions[dir];
     const r = randomInt(9);
     const c = randomInt(9);
     const endRow = r + dr * (values.length - 1);
@@ -100,7 +101,8 @@ function solve(grid, limit, randomize, budget) {
     let bestCount = 10;
     for (let i = 0; i < 81; i++) {
       if (current[i]) continue;
-      const mask = ~(rows[cellRows[i]] | cols[cellCols[i]] | boxes[cellBoxes[i]]) & 0x1ff;
+      const mask =
+        ~(rows[cellRows[i]] | cols[cellCols[i]] | boxes[cellBoxes[i]]) & 0x1ff;
       const count = bitCounts[mask];
       if (count === 0) return false;
       if (count < bestCount) {
@@ -146,26 +148,50 @@ function solve(grid, limit, randomize, budget) {
 }
 
 function toText(grid, source) {
-  return Array.from(grid, (value) => value ? source[value - 1] : ".").join("");
+  return Array.from(grid, (value) => (value ? source[value - 1] : ".")).join(
+    "",
+  );
 }
 
-export function generateWordoku(source, words, clues = 30, keepWordCells = false) {
-  source = source.trim().toUpperCase();
+export function generateWordoku(
+  source,
+  words,
+  clues = 30,
+  allowedDirections = defaultDirections,
+) {
+  const selectedDirections = [...new Set(allowedDirections)].filter((dir) =>
+    Object.hasOwn(directions, dir),
+  );
+  if (!selectedDirections.length) throw new Error("Select at least one word direction.");
+
+  source = source.trim().normalize("NFC").toUpperCase();
   if (source.length !== 9 || new Set(source.split("")).size !== 9)
     throw new Error("Source word must have 9 different letters.");
 
-  const hiddenWords = words.split(/[, ;\n]/)
-    .map((word) => word.trim().toUpperCase())
+  const hiddenWords = words
+    .split(/[, ;\n]/)
+    .map((word) => word.trim().normalize("NFC").toUpperCase())
     .filter(Boolean)
     .sort((a, b) => b.length - a.length);
   if (!hiddenWords.length) throw new Error("Give at least one word.");
 
+  const allowsDiagonal = selectedDirections.some((dir) => {
+    const [rowStep, columnStep] = directions[dir];
+    return rowStep !== 0 && columnStep !== 0;
+  });
   const encoded = hiddenWords.map((word) => {
     if (word.length > 9) throw new Error(`'${word}' is longer than 9 letters.`);
+    if (!allowsDiagonal && new Set(word).size !== word.length) {
+      throw new Error(
+        `'${word}' has repeated letters. Choose a different word or enable a diagonal direction.`,
+      );
+    }
     return word.split("").map((letter) => {
       const index = source.indexOf(letter);
       if (index === -1)
-        throw new Error(`'${word}' uses letter '${letter}' that is not in '${source}'.`);
+        throw new Error(
+          `'${word}' uses letter '${letter}' that is not in '${source}'.`,
+        );
       return index + 1;
     });
   });
@@ -176,7 +202,7 @@ export function generateWordoku(source, words, clues = 30, keepWordCells = false
     const wordCells = new Set();
     const places = [];
     for (let i = 0; i < hiddenWords.length; i++) {
-      const place = tryPlace(grid, encoded[i], hiddenWords[i], wordCells);
+      const place = tryPlace(grid, encoded[i], hiddenWords[i], wordCells, selectedDirections);
       if (!place) break;
       places.push(place);
     }
@@ -190,14 +216,19 @@ export function generateWordoku(source, words, clues = 30, keepWordCells = false
     // Keep a removal only when the solver proves the puzzle still has one solution.
     for (const index of shuffle(Array.from({ length: 81 }, (_, i) => i))) {
       if (filled <= targetClues) break;
-      if (keepWordCells && wordCells.has(index)) continue;
       puzzle[index] = 0;
       const { found, aborted } = solve(puzzle, 2, false, 50_000);
       if (found === 1 && !aborted) filled--;
       else puzzle[index] = solution[index];
     }
 
-    return { puzzle: toText(puzzle, source), solution: toText(solution, source), places };
+    return {
+      puzzle: toText(puzzle, source),
+      solution: toText(solution, source),
+      places,
+    };
   }
-  throw new Error("Could not fit the words into a valid grid. Try other words or fewer of them.");
+  throw new Error(
+    "Could not fit the words into a valid grid. Try allowing more directions or using fewer words.",
+  );
 }
