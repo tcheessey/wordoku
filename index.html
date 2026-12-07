@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Wordoku generator</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        max-width: 520px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+      }
+      label {
+        display: block;
+        margin: 0.6rem 0 0.2rem;
+        font-size: 0.9rem;
+      }
+      input[type="text"],
+      input[type="number"] {
+        width: 100%;
+        padding: 0.4rem;
+        box-sizing: border-box;
+      }
+      button {
+        margin: 0.8rem 0.4rem 0.8rem 0;
+        padding: 0.5rem 1rem;
+      }
+      table {
+        border-collapse: collapse;
+        margin-top: 1rem;
+      }
+      td {
+        width: 2.2rem;
+        height: 2.2rem;
+        text-align: center;
+        border: 1px solid #999;
+        font-weight: 600;
+      }
+      td:nth-child(3n) {
+        border-right: 3px solid #000;
+      }
+      tr:nth-child(3n) td {
+        border-bottom: 3px solid #000;
+      }
+      td:first-child {
+        border-left: 3px solid #000;
+      }
+      tr:first-child td {
+        border-top: 3px solid #000;
+      }
+      td.hit {
+        background: #ffe9a8;
+      }
+      #err {
+        color: #b00020;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Wordoku generator</h1>
+    <label>Source word (9 different letters)</label>
+    <input id="source" type="text" value="MISPLACED" />
+    <label>Words to hide (separated by comma or space)</label>
+    <input id="words" type="text" value="MEDICAL, SAMPLE" />
+    <label>Clues in puzzle</label>
+    <input id="clues" type="number" min="17" max="81" value="30" />
+    <label
+      ><input id="keep" type="checkbox" /> Always show the hidden words' cells
+      as clues</label
+    >
+    <button id="go">Generate</button
+    ><button id="toggle" disabled>Show solution</button>
+    <div id="err"></div>
+    <div id="out"></div>
+    <pre id="info"></pre>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
